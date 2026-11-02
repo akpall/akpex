@@ -1,0 +1,24 @@
+---
+- name: Copy matchbox assets to host
+  hosts: all
+  remote_user: core
+  gather_facts: false
+  become: true
+
+  tasks:
+    - name: Wait until host is reachable
+      ansible.builtin.wait_for_connection:
+        delay: 5
+        sleep: 5
+        timeout: 600
+
+    - name: Upload assets
+      ansible.builtin.copy:
+        src: "{{ item.value }}"
+        dest: "/var/lib/matchbox/assets/flatcar/{{ item.key }}"
+        mode: "0644"
+      loop: "{{ matchbox_assets_path | from_json | dict2items }}"
+      register: upload
+      until: upload is succeeded
+      retries: 5
+      delay: 10
